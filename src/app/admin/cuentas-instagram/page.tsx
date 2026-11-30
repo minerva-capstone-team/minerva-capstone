@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { adminDb, decideSignup } from "@/lib/admin";
+import { useLiveTables } from "@/lib/use-live";
 import { cn } from "@/lib/format";
 import { toast } from "@/lib/stores";
 import { AdminHeader } from "@/components/admin/AdminShell";
@@ -87,6 +88,8 @@ export default function AdminInstagramAccounts() {
   useEffect(() => {
     void load();
   }, [load]);
+  // En vivo: una cuenta pedida por Instagram aparece sin recargar.
+  useLiveTables(["instagram_signups"], () => void load());
 
   const counts = useMemo(() => {
     const n = { por_aprobar: 0, creada: 0, rechazada: 0 };

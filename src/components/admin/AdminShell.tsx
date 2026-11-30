@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getBrowserSupabase } from "@/lib/supabase/client";
+import { useLiveTables } from "@/lib/use-live";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { useSession } from "@/lib/use-session";
 import { cn } from "@/lib/format";
@@ -84,6 +85,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [isAdmin, setIsAdmin] = useState<boolean | undefined>(undefined);
   const [menuOpen, setMenuOpen] = useState(false);
   const [pendingAccounts, setPendingAccounts] = useState(0);
+  const [liveTick, setLiveTick] = useState(0);
   useRegisterAdminSw();
 
   useEffect(() => {
@@ -106,7 +108,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       .select("id", { count: "exact", head: true })
       .eq("status", "por_aprobar")
       .then(({ count, error }) => setPendingAccounts(error ? 0 : (count ?? 0)));
-  }, [isAdmin, pathname]);
+  }, [isAdmin, pathname, liveTick]);
+  useLiveTables(["instagram_signups"], () => setLiveTick((n) => n + 1), Boolean(isAdmin));
 
   if (!isSupabaseConfigured) return <SetupNotice />;
   if (session === undefined || (session && isAdmin === undefined)) {
