@@ -2,6 +2,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { adminDb, errorMessage, notifyCustomer } from "@/lib/admin";
+import { useLiveTables } from "@/lib/use-live";
 import { UPLOADS_BUCKET } from "@/lib/supabase/config";
 import { cn, formatCLP } from "@/lib/format";
 import { orderStatusLabel } from "@/lib/order-status";
@@ -141,6 +142,11 @@ function AdminOrders() {
   useEffect(() => {
     void load();
   }, [load]);
+  // En vivo: un pedido nuevo o un pago confirmado aparece sin recargar.
+  useLiveTables(["orders"], (_t, ev) => {
+    if (ev === "INSERT") toast({ title: "Nuevo pedido", description: "Llegó un pedido recién hecho." });
+    void load();
+  });
   // /admin/pedidos?pedido=<id o número>: abre ese pedido (enlaces desde Producción y Taller).
   useEffect(() => {
     if (!wanted || !orders) return;
