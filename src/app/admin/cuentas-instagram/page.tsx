@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { adminDb, decideSignup } from "@/lib/admin";
+import { adminDb, decideSignup, resetTestAccount } from "@/lib/admin";
 import { useLiveTables } from "@/lib/use-live";
 import { cn } from "@/lib/format";
 import { toast } from "@/lib/stores";
@@ -8,6 +8,7 @@ import { AdminHeader } from "@/components/admin/AdminShell";
 import { StatTile } from "@/components/admin/charts";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { Icon } from "@/components/ui/Icon";
+import { Overlay } from "@/components/ui/Overlay";
 
 type Status = "pendiente" | "por_aprobar" | "creada" | "rechazada";
 
@@ -66,6 +67,27 @@ export default function AdminInstagramAccounts() {
     void load();
   };
 
+  // Borrar cuenta completa (para repetir pruebas desde cero).
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const openReset = (email = "") => {
+    setResetEmail(email);
+    setResetOpen(true);
+  };
+  const doReset = async () => {
+    setResetBusy(true);
+    const res = await resetTestAccount(resetEmail);
+    setResetBusy(false);
+    if (!res.ok) return toast({ title: "No se pudo borrar", description: res.error, tone: "error" });
+    setResetOpen(false);
+    toast({
+      title: "Cuenta borrada",
+      description: `${res.orders} pedidos, ${res.coupons} cupones, ${res.signups} solicitudes de Instagram${res.account ? " y la cuenta de acceso" : ""}. Ya puedes probar de nuevo.`,
+    });
+    void load();
+  };
+
   const load = useCallback(async () => {
     const sb = adminDb();
     const [s, c] = await Promise.all([
@@ -119,9 +141,14 @@ export default function AdminInstagramAccounts() {
         title="Cuentas de Instagram"
         description="Personas que dejaron su correo por DM. Al aceptar, se crea su cuenta y se les envía el acceso con su cupón."
         action={
-          <button type="button" className="btn btn-ghost" onClick={() => void load()}>
-            Actualizar
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-ghost text-m-red" onClick={() => openReset()}>
+              Borrar cuenta de prueba
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={() => void load()}>
+              Actualizar
+            </button>
+          </div>
         }
       />
 
@@ -209,9 +236,14 @@ export default function AdminInstagramAccounts() {
 
                 {r.status === "rechazada" && <p className="mt-4 text-xs text-ink-soft">{r.decided_at ? `Rechazada ${ago(r.decided_at)}. ` : ""}No se creó cuenta ni se envió correo.</p>}
                 {r.status !== "por_aprobar" && (
-                  <button type="button" onClick={() => setToRemove(r)} className="mt-3 self-start text-xs font-medium text-ink-soft hover:text-m-red">
-                    Eliminar de la lista
-                  </button>
+                  <div className="mt-3 flex flex-wrap gap-4">
+                    <button type="button" onClick={() => setToRemove(r)} className="text-xs font-medium text-ink-soft hover:text-m-red">
+                      Eliminar de la lista
+                    </button>
+                    <button type="button" onClick={() => openReset(r.email)} className="text-xs font-medium text-ink-soft hover:text-m-red">
+                      Borrar cuenta completa
+                    </button>
+                  </div>
                 )}
               </li>
             );
@@ -238,6 +270,47 @@ export default function AdminInstagramAccounts() {
         onCancel={() => setToRemove(null)}
         onConfirm={() => void remove()}
       />
+      <Overlay
+        open={resetOpen}
+        onClose={() => !resetBusy && setResetOpen(false)}
+        label="Borrar cuenta de prueba"
+        side="center"
+        panelClassName="inset-0 m-auto h-fit w-[calc(100%-2rem)] max-w-md rounded-3xl bg-white p-6 shadow-2xl"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void doReset();
+          }}
+        >
+          <h2 className="display text-2xl">Borrar cuenta de prueba</h2>
+          <p className="mt-2 text-sm text-ink-soft">
+            Se borran sus pedidos (devolviendo el stock), datos de cliente, cupones, la solicitud de Instagram y la cuenta de acceso. Así puedes repetir la prueba desde cero. No afecta los pagos en Mercado Pago ni los avisos ya enviados.
+          </p>
+          <label className="mt-4 block text-sm font-medium" htmlFor="reset-email">
+            Correo
+          </label>
+          <input
+            id="reset-email"
+            type="email"
+            required
+            autoComplete="off"
+            className="field mt-1 h-11 w-full"
+            value={resetEmail}
+            onChange={(e) => setResetEmail(e.target.value)}
+            placeholder="correo@ejemplo.com"
+            data-autofocus
+          />
+          <div className="mt-6 flex justify-end gap-2">
+            <button type="button" className="btn btn-ghost" onClick={() => setResetOpen(false)} disabled={resetBusy}>
+              Cancelar
+            </button>
+            <button type="submit" className="btn bg-m-red text-white hover:bg-[#c02524]" disabled={resetBusy || !resetEmail.trim()}>
+              {resetBusy ? "Borrando…" : "Borrar todo"}
+            </button>
+          </div>
+        </form>
+      </Overlay>
     </>
   );
 }
