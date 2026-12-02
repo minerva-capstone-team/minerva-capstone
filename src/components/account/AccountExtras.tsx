@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { myCoupons, type MyCoupon } from "@/lib/checkout";
 import { formatCLP } from "@/lib/format";
+import { PasswordField } from "@/components/ui/PasswordField";
 
 /**
  * Cambiar la contraseña con la sesión iniciada. Se usa en tres casos:
@@ -43,11 +44,11 @@ export function ChangeTempPassword({ onDone, variant = "temp" }: { onDone: () =>
       <label htmlFor="new-pw" className="label mt-3">
         Nueva contraseña
       </label>
-      <input id="new-pw" type="password" autoComplete="new-password" className="field" value={pw} onChange={(e) => setPw(e.target.value)} />
+      <PasswordField id="new-pw" autoComplete="new-password" className="field" value={pw} onChange={(e) => setPw(e.target.value)} />
       <label htmlFor="new-pw2" className="label mt-3">
         Repítela
       </label>
-      <input id="new-pw2" type="password" autoComplete="new-password" className="field" value={pw2} onChange={(e) => setPw2(e.target.value)} />
+      <PasswordField id="new-pw2" autoComplete="new-password" className="field" value={pw2} onChange={(e) => setPw2(e.target.value)} />
       {error && (
         <p role="alert" className="mt-3 rounded-xl bg-m-red/10 p-3 text-sm text-m-red">
           {error}
