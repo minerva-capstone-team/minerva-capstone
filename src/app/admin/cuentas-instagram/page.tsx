@@ -22,6 +22,15 @@ interface Signup {
   requested_at: string | null;
   decided_at: string | null;
   product: { name: string } | null;
+  // Datos que la persona dio por DM (migración 0024; pueden venir vacíos en solicitudes antiguas).
+  ig_username?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  phone?: string | null;
+  delivery?: "envio" | "retiro" | null;
+  address?: string | null;
+  comuna?: string | null;
+  region?: string | null;
 }
 
 const FILTERS: { id: Status | "todas"; label: string }[] = [
@@ -93,7 +102,7 @@ export default function AdminInstagramAccounts() {
     const [s, c] = await Promise.all([
       sb
         .from("instagram_signups")
-        .select("id,email,status,coupon_code,new_account,created_at,requested_at,decided_at,product:products(name)")
+        .select("*,product:products(name)")
         .neq("status", "pendiente")
         .order("created_at", { ascending: false })
         .limit(300),
@@ -194,14 +203,42 @@ export default function AdminInstagramAccounts() {
               <li key={r.id} className={cn("flex flex-col rounded-3xl bg-white p-5 shadow-[var(--shadow-soft)]", r.status === "por_aprobar" && "ring-2 ring-m-yellow")}>
                 <div className="flex items-start gap-3">
                   <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-minerva font-semibold text-white">
-                    {initial(r.email)}
+                    {initial(r.first_name ?? r.email)}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{r.email}</p>
+                    <p className="truncate font-semibold">{r.first_name ? `${r.first_name} ${r.last_name ?? ""}` : r.email}</p>
+                    {r.ig_username && (
+                      <a href={`https://www.instagram.com/${r.ig_username}/`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-ink-2 hover:underline">
+                        @{r.ig_username}
+                      </a>
+                    )}
                     <p className="text-sm text-ink-soft">Solicitó {ago(r.requested_at ?? r.created_at)}</p>
                   </div>
                   <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-medium", badge.cls)}>{badge.text}</span>
                 </div>
+
+                {(r.first_name || r.phone || r.delivery) && (
+                  <dl className="mt-3 grid gap-1 rounded-2xl bg-paper p-3 text-sm">
+                    {r.first_name && (
+                      <div className="flex gap-2">
+                        <dt className="text-ink-soft">Correo:</dt>
+                        <dd className="min-w-0 truncate">{r.email}</dd>
+                      </div>
+                    )}
+                    {r.phone && (
+                      <div className="flex gap-2">
+                        <dt className="text-ink-soft">Celular:</dt>
+                        <dd>{r.phone}</dd>
+                      </div>
+                    )}
+                    {r.delivery && (
+                      <div className="flex gap-2">
+                        <dt className="text-ink-soft">Entrega:</dt>
+                        <dd className="min-w-0">{r.delivery === "retiro" ? "Retiro en tienda" : `${r.address}, ${r.comuna}, ${r.region}`}</dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
 
                 <p className="mt-3 text-sm">
                   <span className="text-ink-soft">Le interesaba: </span>

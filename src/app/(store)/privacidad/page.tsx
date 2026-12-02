@@ -61,8 +61,10 @@ export default function PrivacyPage() {
               responderte.
             </li>
             <li>
-              <strong>Si nos das tu correo por Instagram para recibir un cupón:</strong> tu correo, para crear tu cuenta y enviarte el acceso y el cupón. Solo lo hacemos si lo
-              confirmas respondiendo «sí» y nuestro equipo aprueba la solicitud; no lo usamos para enviarte publicidad.
+              <strong>Si pides una cuenta por Instagram para recibir un cupón:</strong> tu correo, nombre, celular y forma de entrega (dirección, comuna y región, o retiro en
+              tienda) que nos escribes, además de tu nombre de usuario y nombre público de Instagram que entrega Meta. Los usamos para crear tu cuenta con tus datos ya
+              guardados y enviarte el acceso y el cupón. Solo lo hacemos si lo confirmas respondiendo «sí» y nuestro equipo aprueba la solicitud; no los usamos para
+              enviarte publicidad. Puedes pedir que los borremos cuando quieras.
             </li>
             <li>
               <strong>Si compras un regalo:</strong> el mensaje y la firma que escribes para la tarjeta. Solo los puede leer quien tenga el código QR de la tarjeta.

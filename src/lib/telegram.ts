@@ -72,9 +72,25 @@ export async function notifyAdmins(html: string, buttons?: InlineButton[][]) {
 }
 
 /** Mensaje + botones de una solicitud de cuenta por revisar (se usa en el aviso y en /cuentas). */
-export function signupCard(s: { id: string; email: string; product: string | null }): { html: string; buttons: InlineButton[][] } {
+export function signupCard(s: {
+  id: string;
+  email: string;
+  product: string | null;
+  name?: string | null;
+  username?: string | null;
+  phone?: string | null;
+  delivery?: string | null;
+}): { html: string; buttons: InlineButton[][] } {
+  const lines = [
+    "🆕 <b>Solicitud de cuenta de Instagram</b>",
+    s.name ? `👤 ${esc(s.name)}${s.username ? ` (@${esc(s.username)})` : ""}` : s.username ? `📷 @${esc(s.username)}` : null,
+    `📧 ${esc(s.email)}`,
+    s.phone ? `📱 ${esc(s.phone)}` : null,
+    s.delivery ? `📦 ${esc(s.delivery)}` : null,
+    `Le interesaba: ${esc(s.product ?? "toda la tienda")}`,
+  ].filter(Boolean);
   return {
-    html: `🆕 <b>Solicitud de cuenta de Instagram</b>\n${esc(s.email)}\nLe interesaba: ${esc(s.product ?? "toda la tienda")}`,
+    html: lines.join("\n"),
     buttons: [
       [
         { text: "✅ Aceptar", callback_data: `ap:${s.id}` },
