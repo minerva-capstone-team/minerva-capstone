@@ -79,3 +79,24 @@ export const errorMessage = (e: unknown) => {
   if (/row-level security/i.test(msg)) return "No tienes permisos para esta acción.";
   return msg;
 };
+
+export type ResetAccountResult = { ok: true; orders: number; coupons: number; signups: number; account: boolean } | { ok: false; error: string };
+
+/** Borra todo lo de un correo (pedidos, cliente, cupones, Instagram y cuenta) para repetir pruebas. */
+export async function resetTestAccount(email: string): Promise<ResetAccountResult> {
+  const { data } = await adminDb().auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return { ok: false, error: "Tu sesión expiró. Vuelve a entrar." };
+  try {
+    const res = await fetch("/api/admin/reset-account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ email }),
+    });
+    const body = (await res.json().catch(() => ({}))) as ResetAccountResult & { error?: string };
+    if (res.ok && body.ok) return body;
+    return { ok: false, error: body.error && body.error !== "forbidden" ? body.error : "No se pudo completar la acción." };
+  } catch {
+    return { ok: false, error: "Sin conexión con el servidor." };
+  }
+}
