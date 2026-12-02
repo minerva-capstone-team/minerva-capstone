@@ -69,7 +69,7 @@ export async function handleCommand(chatId: number, command: string) {
       if (!sb) return sendMessage(chatId, noData);
       const { data, error } = await sb
         .from("instagram_signups")
-        .select("id,email,product:products(name)")
+        .select("id,email,ig_username,first_name,last_name,phone,delivery,address,comuna,region,product:products(name)")
         .eq("status", "por_aprobar")
         .order("created_at", { ascending: true })
         .limit(10);
@@ -77,7 +77,15 @@ export async function handleCommand(chatId: number, command: string) {
       if (!data?.length) return sendMessage(chatId, "No hay solicitudes por revisar ✅");
       for (const s of data) {
         const p = (Array.isArray(s.product) ? s.product[0] : s.product) as { name: string } | null;
-        const card = signupCard({ id: s.id as string, email: s.email as string, product: p?.name ?? null });
+        const card = signupCard({
+          id: s.id as string,
+          email: s.email as string,
+          product: p?.name ?? null,
+          name: s.first_name ? `${s.first_name} ${s.last_name ?? ""}`.trim() : null,
+          username: (s.ig_username as string | null) ?? null,
+          phone: (s.phone as string | null) ?? null,
+          delivery: s.delivery === "retiro" ? "Retiro en tienda" : s.address ? `${s.address}, ${s.comuna}, ${s.region}` : null,
+        });
         await sendMessage(chatId, card.html, card.buttons);
       }
       return;
