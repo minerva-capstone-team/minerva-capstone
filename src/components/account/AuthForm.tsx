@@ -2,6 +2,24 @@
 import { useEffect, useState } from "react";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/format";
+import { PasswordField } from "@/components/ui/PasswordField";
+
+/** Último correo usado para entrar: se rellena solo la próxima vez (nunca se guarda la contraseña). */
+const LAST_LOGIN = "minerva:last-login";
+const readLast = () => {
+  try {
+    return localStorage.getItem(LAST_LOGIN) ?? "";
+  } catch {
+    return "";
+  }
+};
+const saveLast = (v: string) => {
+  try {
+    localStorage.setItem(LAST_LOGIN, v.trim());
+  } catch {
+    /* modo privado: no pasa nada */
+  }
+};
 
 const translate = (msg: string) => {
   if (/invalid login/i.test(msg)) return "Usuario, email o contraseña incorrectos.";
@@ -29,6 +47,8 @@ export function AuthForm({ allowSignUp = true, title, startInReset = false }: { 
   useEffect(() => {
     if (allowSignUp && new URLSearchParams(window.location.search).get("modo") === "crear") setMode("signup");
     if (startInReset) setMode("reset");
+    const last = readLast();
+    if (last) setEmail((cur) => cur || last);
   }, [allowSignUp, startInReset]);
 
   const submit = async (e: React.FormEvent) => {
@@ -56,7 +76,8 @@ export function AuthForm({ allowSignUp = true, title, startInReset = false }: { 
         : await sb.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: `${window.location.origin}/cuenta` } });
     setLoading(false);
     if (error) setError(translate(error.message));
-    else if (mode === "signup" && !data.session) setInfo("¡Listo! Revisa tu correo para confirmar tu cuenta.");
+    else saveLast(email);
+    if (!error && mode === "signup" && !data.session) setInfo("¡Listo! Revisa tu correo para confirmar tu cuenta.");
   };
 
   return (
@@ -96,9 +117,8 @@ export function AuthForm({ allowSignUp = true, title, startInReset = false }: { 
           <label htmlFor="auth-pass" className="label">
             Contraseña
           </label>
-          <input
+          <PasswordField
             id="auth-pass"
-            type="password"
             required
             minLength={mode === "signup" ? 8 : 6}
             autoComplete={mode === "login" ? "current-password" : "new-password"}
